@@ -108,6 +108,16 @@ message CompactTx {
     // is true. Clients MUST check the flag before treating an empty list as
     // evidence that the transaction has no PQ outputs.
     repeated CompactPqTxOut pqVout = 11;
+
+    // Opaque per-action payloads of a v7 Ironwood variant-2 transaction,
+    // aligned 1:1 with `ironwoodActions`.
+    // For variant-2 empty (0-byte) payloads, this list holds `nActions`
+    // zero-length byte strings. Empty (`len == 0`) for variant-0 bundles or
+    // when omitted.
+    // Populated only when the request selects
+    // `PoolType.IRONWOOD_OPAQUE_PAYLOADS` and
+    // `LightdInfo.ironwoodOpaquePayloadSupport` is true.
+    repeated bytes ironwoodOpaquePayloads = 12;
 }
 
 // A compact representation of a transparent transaction input.
