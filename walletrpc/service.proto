@@ -21,9 +21,11 @@ enum PoolType {
     // Clients MUST check `pqCompactSupport`.
     PQ_TRANSPARENT = 5;
     // Selects `CompactTx.ironwoodOpaquePayloads` only.
-    // If `LightdInfo.ironwoodOpaquePayloadSupport` is false, `GetBlockRange` and
-    // `GetMempoolTx` MUST return `UNIMPLEMENTED`. Ignored by
-    // `GetBlockRangeNullifiers`. Clients MUST check `ironwoodOpaquePayloadSupport`.
+    // If `LightdInfo.ironwoodOpaquePayloadSupport` is false (or payload coverage
+    // is incomplete for served heights), `GetBlockRange` and `GetMempoolTx`
+    // MUST return `UNIMPLEMENTED`. Ignored by `GetBlockRangeNullifiers`.
+    // Clients MUST check `LightdInfo.ironwoodOpaquePayloadSupport` and verify
+    // `CompactBlock.ironwoodOpaquePayloadsIncluded` on every returned range block.
     IRONWOOD_OPAQUE_PAYLOADS = 6;
 }
 
@@ -127,7 +129,7 @@ message LightdInfo {
     string lightwalletProtocolVersion = 18; // version of https://github.com/zcash/lightwallet-protocol served by this server
     bool pqTransparentSupport = 19; // true if address RPCs accept PQ lookup addresses and set `GetAddressUtxosReply.pq`
     bool pqCompactSupport = 20;     // true if compact RPCs populate `CompactTx.pqVin` and `CompactTx.pqVout`
-    bool ironwoodOpaquePayloadSupport = 21; // true if compact RPCs can populate `CompactTx.ironwoodOpaquePayloads`
+    bool ironwoodOpaquePayloadSupport = 21; // true iff compact RPCs have verified complete payload coverage and populate `CompactTx.ironwoodOpaquePayloads` and `CompactBlock.ironwoodOpaquePayloadsIncluded`
 }
 
 // TransparentAddressBlockFilter restricts the results of the GRPC methods that

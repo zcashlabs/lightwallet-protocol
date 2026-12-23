@@ -41,6 +41,11 @@ message CompactBlock {
     bytes header = 6;                // if present, full header (as returned by the getblock RPC)
     repeated CompactTx vtx = 7;      // zero or more compact transactions from this block
     ChainMetadata chainMetadata = 8; // information about the state of the chain as of this block
+    // True only in `GetBlockRange` responses when the request selected
+    // `PoolType.IRONWOOD_OPAQUE_PAYLOADS` and the server had complete opaque-payload
+    // coverage for this height. False on unary `GetBlock`, `GetBlockRangeNullifiers`,
+    // legacy replicas, or when opaque payloads were not selected.
+    bool ironwoodOpaquePayloadsIncluded = 9;
 }
 
 // A compact representation of a Zcash transaction.
@@ -113,10 +118,17 @@ message CompactTx {
     // aligned 1:1 with `ironwoodActions`.
     // Each entry MUST be exactly 1,600 bytes (empty 0-byte variant-2 bundles
     // are disallowed). Empty (`len == 0`) for variant-0 bundles or when omitted.
+    // Consensus-valid ordinary variant-2 coinbase transactions are included
+    // like any variant-2 transaction when permitted by consensus rules.
     // Populated only when the request selects
     // `PoolType.IRONWOOD_OPAQUE_PAYLOADS` and
     // `LightdInfo.ironwoodOpaquePayloadSupport` is true.
     repeated bytes ironwoodOpaquePayloads = 12;
+
+    // ZIP 248 bundle variant of this transaction's Ironwood bundle when `IRONWOOD`
+    // or `IRONWOOD_OPAQUE_PAYLOADS` is selected (`2` for variant-2 opaque-payload
+    // bundles; `0` for variant-0, absent Ironwood bundles, or nullifier streams).
+    uint32 ironwoodBundleVariant = 13;
 }
 
 // A compact representation of a transparent transaction input.
