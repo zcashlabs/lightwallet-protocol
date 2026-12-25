@@ -46,7 +46,9 @@ message BlockID {
 // and Ironwood) pools; otherwise, the server should prune `CompactBlock`s
 // returned to include only data relevant to the requested pool types. Clients MUST
 // verify server support before setting `poolTypes`, and MUST check
-// `LightdInfo.pqCompactSupport` before naming `PQ_TRANSPARENT`.
+// `LightdInfo.pqCompactSupport` before naming `PQ_TRANSPARENT` and
+// `LightdInfo.ironwoodOpaquePayloadSupport` before naming
+// `IRONWOOD_OPAQUE_PAYLOADS`.
 message BlockRange {
     BlockID start = 1;
     BlockID end = 2;
@@ -63,11 +65,9 @@ message TxFilter {
 }
 
 // RawTransaction contains the complete transaction data. It also optionally includes
-// the block height in which the transaction was included, or, when returned
-// by GetMempoolStream(), the latest block height.
-//
-// FIXME: the documentation here about mempool status contradicts the documentation
-// for the `height` field. See https://github.com/zcash/librustzcash/issues/1484
+// the block height in which the transaction was included, or 0 when unmined
+// (including when returned by GetMempoolStream()), matching the height field
+// documentation below.
 message RawTransaction {
     // The serialized representation of the Zcash transaction.
     bytes data = 1;

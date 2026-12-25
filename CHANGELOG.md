@@ -31,8 +31,36 @@ bundle) is specified in [ZIP 248](https://zips.z.cash/zip-0248) and
   of a PQ transparent output.
 - `service.GetAddressUtxosReply` has added field `pq` (7), which is present
   only for a PQ coin.
+- `compact_formats.CompactBlock` has added field
+  `ironwoodOpaquePayloadsIncluded` (9), set to `true` only in `GetBlockRange`
+  responses when `PoolType.IRONWOOD_OPAQUE_PAYLOADS` is requested and the
+  server has complete opaque-payload coverage for that height.
+- `compact_formats.CompactTx` has added field `ironwoodOpaquePayloads` (12),
+  carrying one fixed 1,600-byte entry per action aligned 1:1 with
+  `ironwoodActions` for v7 Ironwood variant-2 bundles.
+- `compact_formats.CompactTx` has added field `ironwoodBundleVariant` (13),
+  reporting the ZIP 248 bundle variant of a transaction's Ironwood bundle.
+- `service.PoolType` has added value `IRONWOOD_OPAQUE_PAYLOADS` (6), which
+  selects `CompactTx.ironwoodOpaquePayloads` only.
+- `service.LightdInfo` has added field `ironwoodOpaquePayloadSupport` (21),
+  set to `true` iff compact RPCs have verified complete payload coverage and
+  serve opaque payloads and inclusion markers.
 
 ### Changed
+- Unary `GetBlock` omits `ironwoodOpaquePayloads` and sets
+  `ironwoodOpaquePayloadsIncluded = false` even when
+  `ironwoodOpaquePayloadSupport` is `true`. `GetBlockRangeNullifiers` ignores
+  `IRONWOOD_OPAQUE_PAYLOADS`.
+- When `ironwoodOpaquePayloadSupport` is `false`, `GetBlockRange` and
+  `GetMempoolTx` reject requests naming `IRONWOOD_OPAQUE_PAYLOADS` with
+  `UNIMPLEMENTED`, after rejecting `POOL_TYPE_INVALID` and unrecognized
+  `PoolType` values with `INVALID_ARGUMENT`.
+- When `ironwoodOpaquePayloadSupport` is `true`, `CompactTx.ironwoodBundleVariant`
+  is reported on unary `GetBlock`, `GetBlockRange` (including empty-filter
+  shielded requests), and `GetMempoolTx` (`2` for variant-2 opaque-payload
+  bundles; `0` for variant-0, absent Ironwood bundles, or nullifier streams).
+- Fixed the `RawTransaction` header comment to match `height = 0` for unmined
+  transactions returned by `GetMempoolStream()`.
 - `GetBlock` returns `pqVin` and `pqVout` when `pqCompactSupport` is true.
   `GetBlockRangeNullifiers` ignores `PQ_TRANSPARENT`.
 - PQ receivers have a 33-byte `scheme || commitment` payload under typecode
