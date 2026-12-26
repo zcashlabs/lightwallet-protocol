@@ -23,7 +23,8 @@ enum PoolType {
     // Selects `CompactTx.ironwoodOpaquePayloads` only.
     // If `LightdInfo.ironwoodOpaquePayloadSupport` is false (or payload coverage
     // is incomplete for served heights), `GetBlockRange` and `GetMempoolTx`
-    // MUST return `UNIMPLEMENTED`. Ignored by `GetBlockRangeNullifiers`.
+    // MUST return `UNIMPLEMENTED` when the request includes
+    // `IRONWOOD_OPAQUE_PAYLOADS`. Ignored by `GetBlockRangeNullifiers`.
     // Clients MUST check `LightdInfo.ironwoodOpaquePayloadSupport` and verify
     // `CompactBlock.ironwoodOpaquePayloadsIncluded` on every returned range block.
     IRONWOOD_OPAQUE_PAYLOADS = 6;
