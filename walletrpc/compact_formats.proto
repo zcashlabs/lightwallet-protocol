@@ -41,6 +41,9 @@ message CompactBlock {
     bytes header = 6;                // if present, full header (as returned by the getblock RPC)
     repeated CompactTx vtx = 7;      // zero or more compact transactions from this block
     ChainMetadata chainMetadata = 8; // information about the state of the chain as of this block
+    // True on every `GetBlockRange` block when `IRONWOOD_OPAQUE_PAYLOADS` is
+    // requested; false otherwise.
+    bool ironwoodOpaquePayloadsIncluded = 9;
 }
 
 // A compact representation of a Zcash transaction.
@@ -50,6 +53,7 @@ message CompactBlock {
 // it can optionally include the minimum necessary data to detect payments to transparent addresses
 // related to your wallet.
 // It can also include post-quantum (PQ) transparent inputs and outputs.
+// For v7 it also carries Orchard key-switch spends and Ironwood JoinSplits.
 message CompactTx {
     // The index of the transaction within the block.
     uint64 index = 1;
@@ -81,6 +85,8 @@ message CompactTx {
     repeated CompactSaplingSpend spends = 4;
     repeated CompactSaplingOutput outputs = 5;
     repeated CompactOrchardAction actions = 6;
+
+    // Ironwood variant 0 only. Variant 1 uses ironwoodJoinSplits.
     repeated CompactOrchardAction ironwoodActions = 9;
 
     // `CompactTxIn` values corresponding to the `vin` entries of the full transaction.
@@ -108,6 +114,34 @@ message CompactTx {
     // is true. Clients MUST check the flag before treating an empty list as
     // evidence that the transaction has no PQ outputs.
     repeated CompactPqTxOut pqVout = 11;
+
+    // [32] Unpaired v7 Orchard spend nullifiers (key switches), in transaction
+    // order. Populated when `LightdInfo.pqShieldedSupport` is true; does not
+    // append note commitments.
+    repeated bytes orchardSpendNullifiers = 12;
+
+    // Ironwood bundle variant when selected (1 for v7 JoinSplits; 0 otherwise).
+    uint32 ironwoodBundleVariant = 13;
+
+    // v7 Ironwood variant-1 JoinSplits, in transaction order. Populated when
+    // `LightdInfo.pqShieldedSupport` is true.
+    repeated CompactIronwoodJoinSplit ironwoodJoinSplits = 14;
+}
+
+// A compact v7 Ironwood variant-1 JoinSplit record, preserving wire order.
+// `IRONWOOD` populates `nullifiers` and compact `outputs`;
+// `IRONWOOD_OPAQUE_PAYLOADS` populates `outputs[*].opaquePayload` (omitting
+// other fields if `IRONWOOD` is not requested); nullifier RPCs omit `outputs`.
+message CompactIronwoodJoinSplit {
+    repeated bytes nullifiers = 1; // [32] Input note nullifiers.
+    repeated CompactIronwoodOutput outputs = 2;
+}
+
+message CompactIronwoodOutput {
+    bytes cmx = 1;           // [32] Note commitment x-coordinate.
+    bytes ephemeralKey = 2;  // [32] Ephemeral public key.
+    bytes ciphertext = 3;    // [52] First 52 bytes of encCiphertext.
+    bytes opaquePayload = 4; // [1690] Opaque payload when requested; empty otherwise.
 }
 
 // A compact representation of a transparent transaction input.

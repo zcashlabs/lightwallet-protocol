@@ -5,6 +5,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this library adheres to Rust's notion of
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `CompactTx.orchardSpendNullifiers` (12) carries v7 Orchard key-switch spends.
+- `CompactTx.ironwoodBundleVariant` (13) identifies selected variant-1
+  JoinSplits, including payload-only and nullifier-only responses.
+- `CompactTx.ironwoodJoinSplits` (14) carries one record per v7 Ironwood
+  JoinSplit. Each record holds all its nullifiers and ordered outputs.
+  `CompactIronwoodOutput.opaquePayload` carries 1,690 bytes when requested.
+- `LightdInfo.pqShieldedSupport` (21) signals support for v7 Orchard
+  key-switch spends, direct Ironwood JoinSplits, and complete
+  `IRONWOOD_OPAQUE_PAYLOADS` coverage (including range markers).
+- `compact_formats.CompactBlock` has added field
+  `ironwoodOpaquePayloadsIncluded` (9), set to `true` only in `GetBlockRange`
+  responses when `PoolType.IRONWOOD_OPAQUE_PAYLOADS` is requested and the
+  server has complete opaque-payload coverage for that height.
+- `PoolType.IRONWOOD_OPAQUE_PAYLOADS` (6) selects payloads by record and
+  output.
+
+### Changed
+- `CompactTx.ironwoodActions` (9) is scoped to Ironwood variant 0; v7
+  variant-1 bundles use `ironwoodBundleVariant` (13) and
+  `ironwoodJoinSplits` (14).
+- Shielded filters retain transactions matching only through Orchard
+  key-switch spends or Ironwood JoinSplits. Nullifier RPCs retain all
+  JoinSplit nullifiers in record order and omit outputs.
+- Unary `GetBlock` omits opaque payloads and sets
+  `ironwoodOpaquePayloadsIncluded = false` even when
+  `pqShieldedSupport` is `true`. `GetBlockRangeNullifiers` ignores
+  `IRONWOOD_OPAQUE_PAYLOADS`.
+- When `pqShieldedSupport` is `false`, `GetBlockRange` and
+  `GetMempoolTx` reject requests naming `IRONWOOD_OPAQUE_PAYLOADS` with
+  `UNIMPLEMENTED`. Requests containing `POOL_TYPE_INVALID` or an unrecognized
+  `PoolType` value are rejected with `INVALID_ARGUMENT` (or `UNIMPLEMENTED`
+  when combined with `IRONWOOD_OPAQUE_PAYLOADS` while unsupported, never
+  `OK`).
+- Fixed the `RawTransaction` header comment to match `height = 0` for unmined
+  transactions returned by `GetMempoolStream()`.
+
 ## [v0.7.0] - 2026-12-14
 
 The PQ transaction layout (PQ input and output lists in the v7 transparent
